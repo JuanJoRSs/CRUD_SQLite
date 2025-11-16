@@ -1,92 +1,85 @@
 import React, { useState } from 'react';
-import { Typography, Container, Button, Stack, Box, TextField, Avatar, Alert } from '@mui/material';
+import { Typography, Container, Button, Box, TextField, Avatar, Alert } from '@mui/material';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
-import { useNavigate } from 'react-router-dom'; // 1. Importamos useNavigate
+import { useNavigate } from 'react-router-dom';
 
-// Credenciales "falsas" de la base de datos
-const bduser = 'juanjo'; // Cambia esto por tu usuario
-const bdpasswd = '123'; // Cambia esto por tu contraseña
+// --- 1. IMPORTACIONES DE REDUX ---
+import { useDispatch } from 'react-redux';
+import { authActions } from '../store/authSlice';
+
+// Credenciales "falsas"
+const bduser = 'juanjo';
+const bdpasswd = '123';
 
 function Login() {
-  // 2. Definimos el hook para navegar
-  const navigate = useNavigate(); 
+  const navigate = useNavigate();
   
-  // Estado para guardar lo que el usuario escribe
+  // --- 2. DEFINIMOS EL 'DISPATCH' ---
+  const dispatch = useDispatch();
+
   const [user, setUser] = useState('');
   const [password, setPassword] = useState('');
-  
-  // Estado para controlar la alerta de error (ya no necesitamos 'success')
   const [alertType, setAlertType] = useState<null | 'error'>(null);
 
-  // Función que se llama al pulsar "Acceder"
   const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault(); // Evita que la página se recargue
+    e.preventDefault();
     console.log('Usuario:', user, 'Contraseña:', password);
 
-    // Lógica para comprobar el usuario
     if (user === bduser && password === bdpasswd) {
-      // 3. Si es correcto, navegamos a /home
+      // --- 3. ACCIÓN DE 'dispatch' ---
+      // Enviamos el nombre de usuario y un rol a la 'store'
+      dispatch(
+        authActions.login({
+          name: user, // El nombre de usuario del estado
+          rol: 'administrador', // Un rol inventado
+        })
+      );
+      
+      // 4. Navegamos (como antes)
       navigate('/home');
+
     } else {
-      // 4. Si es incorrecto, mostramos la alerta de error
-      setAlertType('error'); 
+      setAlertType('error');
     }
   };
 
   return (
     <Container component="main" maxWidth="xs" sx={{ mt: 8 }}>
-      <Box
-        sx={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-        }}
-      >
+      {/* ... (El resto del <Box> del formulario sigue EXACTAMENTE IGUAL) ... */}
+      <Box sx={{ display: 'flex', /*...etc...*/ }}>
         <Avatar sx={{ m: 1, bgcolor: 'secondary.main' }}>
           <LockOutlinedIcon />
         </Avatar>
         <Typography component="h1" variant="h5">
           Sistema de acceso
         </Typography>
-        
-        {/* El formulario */}
         <Box component="form" onSubmit={handleSubmit} noValidate sx={{ mt: 1 }}>
           <TextField
             margin="normal"
-            required // Campo requerido
+            required
             fullWidth
-            id="user"
             label="Usuario"
             name="user"
             autoFocus
             value={user}
-            onChange={(e) => setUser(e.target.value)} // Guarda el usuario
+            onChange={(e) => setUser(e.target.value)}
           />
           <TextField
             margin="normal"
-            required // Campo requerido
+            required
             fullWidth
             name="password"
             label="Contraseña"
-            type="password" // Oculta la contraseña
-            id="password"
+            type="password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)} // Guarda la contraseña
+            onChange={(e) => setPassword(e.target.value)}
           />
-          <Button
-            type="submit" // Botón de tipo submit
-            fullWidth
-            variant="contained"
-            sx={{ mt: 3, mb: 2 }}
-          >
+          <Button type="submit" fullWidth variant="contained" sx={{ mt: 3, mb: 2 }}>
             Acceder
           </Button>
-
-          {/* Renderizado Condicional (solo para el error) */}
           {alertType === 'error' && (
             <Alert severity="error">Usuario y/o contraseña incorrectos</Alert>
           )}
-
         </Box>
       </Box>
     </Container>
