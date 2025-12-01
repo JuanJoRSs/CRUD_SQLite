@@ -1,89 +1,53 @@
-import React, { useState } from 'react';
-import { Typography, Container, Button, Box, TextField, Avatar, Alert } from '@mui/material';
-import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
-import { useNavigate } from 'react-router-dom';
+import React, { useState } from "react";
+import { Container, TextField, Button, Typography, Card, CardContent, Stack, Box, Alert, Avatar } from "@mui/material";
+import LockIcon from "@mui/icons-material/Lock";
+import { useNavigate } from "react-router-dom";
+import { useDispatch } from "react-redux";
+import { authActions } from "../store/authSlice";
 
-// --- 1. IMPORTACIONES DE REDUX ---
-import { useDispatch } from 'react-redux';
-import { authActions } from '../store/authSlice';
-
-// Credenciales "falsas"
-const bduser = 'juanjo';
-const bdpasswd = '123';
-
-function Login() {
+export default function Login() {
   const navigate = useNavigate();
-  
-  // --- 2. DEFINIMOS EL 'DISPATCH' ---
   const dispatch = useDispatch();
+  const [data, setData] = useState({ usuario: "", password: "" });
+  const [error, setError] = useState(false);
 
-  const [user, setUser] = useState('');
-  const [password, setPassword] = useState('');
-  const [alertType, setAlertType] = useState<null | 'error'>(null);
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setData({ ...data, [e.target.name]: e.target.value });
+  };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('Usuario:', user, 'Contraseña:', password);
+    try {
+        const response = await fetch(`http://localhost:3030/login?user=${data.usuario}&password=${data.password}`);
+        const resJson = await response.json();
 
-    if (user === bduser && password === bdpasswd) {
-      // --- 3. ACCIÓN DE 'dispatch' ---
-      // Enviamos el nombre de usuario y un rol a la 'store'
-      dispatch(
-        authActions.login({
-          name: user, // El nombre de usuario del estado
-          rol: 'administrador', // Un rol inventado
-        })
-      );
-      
-      // 4. Navegamos (como antes)
-      navigate('/home');
-
-    } else {
-      setAlertType('error');
+        if (resJson.data && resJson.data.length > 0) {
+            dispatch(authActions.login({
+                name: resJson.data[0].nombre,
+                rol: resJson.data[0].rol
+            }));
+            navigate("/home");
+        } else {
+            setError(true);
+        }
+    } catch (err) {
+        console.error(err);
+        setError(true);
     }
   };
 
   return (
-    <Container component="main" maxWidth="xs" sx={{ mt: 8 }}>
-      {/* ... (El resto del <Box> del formulario sigue EXACTAMENTE IGUAL) ... */}
-      <Box sx={{ display: 'flex', /*...etc...*/ }}>
-        <Avatar sx={{ m: 1, bgcolor: 'secondary.main' }}>
-          <LockOutlinedIcon />
-        </Avatar>
-        <Typography component="h1" variant="h5">
-          Sistema de acceso
-        </Typography>
-        <Box component="form" onSubmit={handleSubmit} noValidate sx={{ mt: 1 }}>
-          <TextField
-            margin="normal"
-            required
-            fullWidth
-            label="Usuario"
-            name="user"
-            autoFocus
-            value={user}
-            onChange={(e) => setUser(e.target.value)}
-          />
-          <TextField
-            margin="normal"
-            required
-            fullWidth
-            name="password"
-            label="Contraseña"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <Button type="submit" fullWidth variant="contained" sx={{ mt: 3, mb: 2 }}>
-            Acceder
-          </Button>
-          {alertType === 'error' && (
-            <Alert severity="error">Usuario y/o contraseña incorrectos</Alert>
-          )}
+      <Container maxWidth="xs" sx={{ mt: 8 }}>
+        <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+            <Avatar sx={{ m: 1, bgcolor: "secondary.main" }}><LockIcon /></Avatar>
+            <Typography component="h1" variant="h5">Sistema de acceso</Typography>
+            <Box component="form" onSubmit={handleSubmit} sx={{ mt: 1 }}>
+                <TextField margin="normal" required fullWidth label="Usuario" name="usuario" autoFocus value={data.usuario} onChange={handleChange} />
+                <TextField margin="normal" required fullWidth name="password" label="Contraseña" type="password" value={data.password} onChange={handleChange} />
+                <Button type="submit" fullWidth variant="contained" sx={{ mt: 3, mb: 2 }}>ACCEDER</Button>
+                {error && <Alert severity="error">Usuario incorrecto</Alert>}
+            </Box>
         </Box>
-      </Box>
-    </Container>
+      </Container>
   );
 }
-
-export default Login;
